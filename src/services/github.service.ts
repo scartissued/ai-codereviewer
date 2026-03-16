@@ -36,6 +36,8 @@ export async function createGitHubApp() {
   console.log(`${LOG_GITHUB_AUTHENTICATED_PREFIX} '${data.name}'`);
 
   githubApp.webhooks.on(WEBHOOK_EVENT_INSTALLATION_CREATED, ({ payload }) => {
+    // Just a signal that the app installation/env variables are working fine
+    // Can remove if needed
     const { installation, sender } = payload;
     const account = installation.account;
     const accountName =
@@ -48,8 +50,6 @@ export async function createGitHubApp() {
 
 
   githubApp.webhooks.on(WEBHOOK_EVENT_PULL_REQUEST_SYNCHRONIZE, ({ octokit, payload }) => {
-    console.log(LOG_PR_SYNCHRONIZE_WEBHOOK);
-
     void handlePullRequestEvent({
       octokit,
       payload: payload as PullRequestPayload,
@@ -60,12 +60,6 @@ export async function createGitHubApp() {
   });
 
   githubApp.webhooks.on(WEBHOOK_EVENT_PULL_REQUEST_OPENED, ({ octokit, payload }) => {
-    const { pull_request, repository } = payload;
-    console.log(LOG_PR_OPENED_WEBHOOK);
-    console.log(
-      `PR #${pull_request.number} opened on ${repository.owner.login}/${repository.name} by ${pull_request.user.login}`,
-    );
-
     // Run heavy work in the background so webhook acknowledgement is fast.
     void handlePullRequestEvent({
       octokit,
