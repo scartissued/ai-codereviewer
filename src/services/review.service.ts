@@ -45,12 +45,7 @@ export async function runPullRequestAnalysis(
   });
   const files = Array.isArray(data) ? (data as PullRequestFile[]) : [];
 
-  const prTitle = pull_request.title ?? '';
   const prBody = pull_request.body ?? '';
-
-  console.log(
-    `[analysis:pr] pr=${prNumber} titleLength=${prTitle.length} bodyLength=${prBody.length}`,
-  );
 
   const diffText = files
     .filter((f) => f.patch)
@@ -58,7 +53,6 @@ export async function runPullRequestAnalysis(
     .join('\n\n');
 
   if (!diffText.trim()) {
-    console.warn(`${REVIEW_LOG_SKIP_PREFIX} pr=${prNumber} no textual patch content`);
     return null;
   }
 
@@ -73,9 +67,6 @@ export async function runPullRequestAnalysis(
   });
 
   const trimmedText = result.text.trim();
-  console.log(
-    `${REVIEW_LOG_LLM_PREFIX} pr=${prNumber} textLength=${trimmedText.length} finishReason=${String(result.finishReason ?? 'n/a')} inputTokens=${result.usage?.inputTokens ?? 0} outputTokens=${result.usage?.outputTokens ?? 0} reasoningTokens=${result.usage?.outputTokenDetails.reasoningTokens ?? 0}`,
-  );
 
   if (!trimmedText) {
     throw new Error(`${REVIEW_EMPTY_RESPONSE_PREFIX}${prNumber}`);
@@ -84,12 +75,8 @@ export async function runPullRequestAnalysis(
   let reviewPayload: ReviewPayload;
   try {
     reviewPayload = parseReviewPayload(trimmedText);
-  } catch (error) {
-    console.error(
-      `${REVIEW_LOG_PARSE_ERROR_PREFIX} pr=${prNumber} sample=${trimmedText.slice(0, 300)}`,
-      error,
-    );
-    throw error;
+  } catch {
+    throw new Error(`${REVIEW_LOG_PARSE_ERROR_PREFIX} pr=${prNumber}`);
   }
 
   await updatePRSummary({
@@ -135,8 +122,6 @@ export async function handlePullRequestEvent(input: {
   try {
     return await runPullRequestAnalysis(octokit, payload);
   } catch (error) {
-    console.error(`[analysis:error] pr=${prNumber}`, error);
-
     await submitReviewFailureComment({
       octokit,
       owner,
